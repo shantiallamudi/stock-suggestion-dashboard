@@ -1,0 +1,11 @@
+# environment & caches
+.venv/
+__pycache__/
+*.pyc
+
+# generated data (recreated by morning_scan.py)
+data/
+
+# local tooling
+.claude/
+.DS_Store
