@@ -35,6 +35,17 @@ RSI_KEY = f"rsi_{RSI_PERIOD}"
 
 st.set_page_config(page_title="Stock Suggestion Dashboard", page_icon="📈", layout="wide")
 
+# tabular figures so prices, scores, and P/Es align digit-for-digit
+st.markdown(
+    """<style>
+    [data-testid="stMetricValue"], [data-testid="stMetricDelta"],
+    [data-testid="stProgress"], [data-testid="stCaptionContainer"] {
+        font-variant-numeric: tabular-nums;
+    }
+    </style>""",
+    unsafe_allow_html=True,
+)
+
 # Design tokens — dark theme, paired with .streamlit/config.toml.
 # Status colors are CVD-validated against the #111110 surface; chart series
 # colors pass all palette checks (worst adjacent CVD deltaE 41).

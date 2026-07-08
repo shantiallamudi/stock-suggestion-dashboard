@@ -3,9 +3,23 @@
 #   page #111110 · raised #1c1c1a · ink #ffffff / #c3c2b7 / #898781
 #   accent (buttons, focus, progress) #3987e5
 #   status: buy #0ca30c · watch #fab219 · avoid #d03b3b
+# Typeface: Inter (variable, self-hosted from static/), tabular figures
+# applied to numeric UI in dashboard.py.
+
+[server]
+enableStaticServing = true
+
 [theme]
 base = "dark"
 primaryColor = "#3987e5"
 backgroundColor = "#111110"
 secondaryBackgroundColor = "#1c1c1a"
 textColor = "#ffffff"
+font = "Inter, system-ui, sans-serif"
+headingFont = "Inter, system-ui, sans-serif"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/InterVariable.woff2"
+weight = "100 900"
+style = "normal"
