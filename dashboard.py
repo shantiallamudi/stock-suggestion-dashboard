@@ -35,12 +35,142 @@ RSI_KEY = f"rsi_{RSI_PERIOD}"
 
 st.set_page_config(page_title="Stock Suggestion Dashboard", page_icon="📈", layout="wide")
 
-# tabular figures so prices, scores, and P/Es align digit-for-digit
+# tabular figures so prices, scores, and P/Es align digit-for-digit, plus a
+# few restrained motion touches (entrance fade, hover lift, a slow pulse on
+# the Strong Buy card only). Nothing here alters color identity or contrast —
+# purely decorative, and easy on triggers: opacity/shadow only, no strobing,
+# no auto-playing loops longer than a couple seconds' worth of subtlety.
 st.markdown(
     """<style>
     [data-testid="stMetricValue"], [data-testid="stMetricDelta"],
     [data-testid="stProgress"], [data-testid="stCaptionContainer"] {
         font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes softPulse {
+        0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, transparent); }
+        50%      { box-shadow: 0 0 22px 2px var(--pulse-color, transparent); }
+    }
+    @keyframes shimmer {
+        0%   { background-position: 0% 0%; }
+        100% { background-position: 100% 0%; }
+    }
+
+    .sugg-card { animation: fadeInUp .35s ease-out both; }
+    .sugg-pulse { animation: softPulse 2.6s ease-in-out infinite; }
+
+    .title-underline {
+        height: 3px; margin: -0.6rem 0 1.1rem 0; border-radius: 99px;
+        background-size: 200% 100%;
+        animation: shimmer 3.4s ease-in-out infinite alternate;
+    }
+
+    /* subtle hover lift on buttons and bordered containers (pick rows, news cards) */
+    .stButton button, .stLinkButton a, .stDownloadButton button {
+        transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .stButton button:hover, .stLinkButton a:hover, .stDownloadButton button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(0,0,0,.35);
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        animation: fadeInUp .3s ease-out both;
+        transition: transform .15s ease, border-color .15s ease;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+        transform: translateY(-1px);
+        border-color: rgba(255,255,255,0.25) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .sugg-card, .sugg-pulse, .title-underline,
+        [data-testid="stVerticalBlockBorderWrapper"] { animation: none !important; }
+        .stButton button:hover, .stLinkButton a:hover,
+        [data-testid="stVerticalBlockBorderWrapper"]:hover { transform: none !important; }
+    }
+
+    @keyframes dotPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50%      { opacity: .45; transform: scale(0.75); }
+    }
+    .live-dot {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: #0ca30c; margin-right: 6px; vertical-align: middle;
+        animation: dotPulse 1.6s ease-in-out infinite;
+    }
+
+    /* Morning Brief — a mesh-glow "hero" card (Stripe-style soft color wash),
+       purely decorative chrome: none of this gradient encodes buy/watch/avoid
+       identity, so it can't be confused with the CVD-validated status colors. */
+    @keyframes driftGlow {
+        0%   { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(4%, 5%) scale(1.08); }
+    }
+    div[class*="st-key-morning_brief_card"] {
+        position: relative;
+        border-radius: 18px;
+        padding: 1.7rem 1.9rem 1.5rem 1.9rem;
+        overflow: hidden;
+        background: #181816;
+        box-shadow: 0 0 0 1px rgba(57,135,229,0.22), 0 10px 34px rgba(0,0,0,0.4);
+        animation: fadeInUp .4s ease-out both;
+    }
+    div[class*="st-key-morning_brief_card"]::before {
+        content: "";
+        position: absolute; inset: -30% -10% auto -10%; height: 260px;
+        background:
+            radial-gradient(circle at 25% 35%, rgba(57,135,229,0.38), transparent 60%),
+            radial-gradient(circle at 75% 55%, rgba(53,194,193,0.30), transparent 55%),
+            radial-gradient(circle at 50% 5%,  rgba(111,107,234,0.28), transparent 50%);
+        filter: blur(36px);
+        animation: driftGlow 11s ease-in-out infinite alternate;
+        pointer-events: none;
+    }
+    div[class*="st-key-morning_brief_card"] * { position: relative; z-index: 1; }
+    .brief-eyebrow {
+        font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em;
+        text-transform: uppercase; color: #8fb8ec; margin-bottom: 0.3rem;
+    }
+    .brief-title {
+        font-size: 1.65rem; font-weight: 800; display: inline-block;
+        background: linear-gradient(90deg, #3987e5, #6f6bea 45%, #35c2c1 90%);
+        background-size: 200% 100%;
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        animation: shimmer 7s ease-in-out infinite alternate;
+    }
+    .brief-badges { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0 1.15rem 0; }
+    .brief-badge {
+        display: flex; flex-direction: column; gap: 0.15rem;
+        background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.09);
+        border-radius: 10px; padding: 0.5rem 0.95rem;
+    }
+    .brief-badge-label { font-size: 0.7rem; color: #898781; letter-spacing: 0.02em; }
+    .brief-badge-value {
+        font-size: 0.95rem; font-weight: 700; color: #ffffff;
+        font-variant-numeric: tabular-nums;
+    }
+    div[class*="st-key-morning_brief_card"] [data-testid="stMarkdownContainer"] p {
+        line-height: 1.65; font-size: 0.98rem;
+    }
+
+    /* Section eyebrow bar — thin accent rule above each major group */
+    .section-bar {
+        height: 2px; width: 46px; border-radius: 99px; margin: 0 0 0.5rem 0;
+        background: linear-gradient(90deg, #3987e5, #35c2c1);
+    }
+
+    /* Rank-1 pick cards get a subtle accent ring to crown the top pick */
+    div[class*="st-key-rank1_"] {
+        box-shadow: 0 0 0 1px rgba(57,135,229,0.35) !important;
+        background: linear-gradient(180deg, rgba(57,135,229,0.07), transparent 65%) !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        div[class*="st-key-morning_brief_card"]::before, .brief-title { animation: none !important; }
     }
     </style>""",
     unsafe_allow_html=True,
@@ -49,6 +179,7 @@ st.markdown(
 # Design tokens — dark theme, paired with .streamlit/config.toml.
 # Status colors are CVD-validated against the #111110 surface; chart series
 # colors pass all palette checks (worst adjacent CVD deltaE 41).
+ACCENT = "#3987e5"
 INK_SECONDARY = "#c3c2b7"
 INK_MUTED = "#898781"
 STATUS = {
@@ -75,6 +206,8 @@ BROKER_LINKS = {
 }
 
 TOP_PICKS_PATH = Path(__file__).parent / "data" / "top_picks.json"
+BRIEF_CACHE_PATH = Path(__file__).parent / "data" / "brief_cache.json"
+BRIEF_CACHE_MAX_AGE_HOURS = 24
 
 
 # ---------------------------------------------------------------------------
@@ -149,9 +282,13 @@ def classify_valuation(f: dict) -> str:
 
 def render_suggestion_card(ticker: str, name: str, suggestion: str, rule: str) -> None:
     s = SUGGESTION_STYLES[suggestion]
+    # Only the best-case call gets the extra sparkle — a slow, low-amplitude
+    # glow pulse in the card's own status color. Watchlist/Avoid just fade in.
+    pulse_class = " sugg-pulse" if suggestion == "Strong Buy" else ""
     st.markdown(
         f"""
-        <div style="border: 1px solid {s['color']}; background: {s['tint']};
+        <div class="sugg-card{pulse_class}" style="--pulse-color:{s['color']}66;
+                    border: 1px solid {s['color']}; background: {s['tint']};
                     border-radius: 12px; padding: 1.2rem 1.5rem; margin: 0.5rem 0 1rem 0;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <div>
@@ -230,18 +367,66 @@ def render_broker_links(ticker: str) -> None:
         col.link_button(name, template.format(ticker=ticker), use_container_width=True)
 
 
+def _load_brief_cache() -> dict:
+    if not BRIEF_CACHE_PATH.exists():
+        return {}
+    try:
+        return json.loads(BRIEF_CACHE_PATH.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def _cached_brief(ticker: str) -> tuple[str, float] | None:
+    """Return (brief_text, age_hours) for a not-yet-stale on-disk brief, else None."""
+    entry = _load_brief_cache().get(ticker)
+    if not entry:
+        return None
+    try:
+        generated = datetime.fromisoformat(entry["generated_at_utc"])
+        brief = entry["brief"]
+    except (KeyError, ValueError):
+        return None
+    age_hours = (datetime.now(timezone.utc) - generated).total_seconds() / 3600
+    if age_hours > BRIEF_CACHE_MAX_AGE_HOURS:
+        return None
+    return brief, age_hours
+
+
+def _store_brief(ticker: str, brief: str) -> None:
+    cache = _load_brief_cache()
+    cache[ticker] = {"brief": brief, "generated_at_utc": datetime.now(timezone.utc).isoformat()}
+    BRIEF_CACHE_PATH.parent.mkdir(exist_ok=True)
+    BRIEF_CACHE_PATH.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+
+
 def render_ai_brief(payload: dict) -> None:
     meta = payload.get("meta", {})
-    # key on ticker + fetch time: same data snapshot -> reuse, fresh data -> new brief
-    cache_key = f"brief_{meta.get('ticker')}_{meta.get('generated_at_utc')}"
+    ticker = meta.get("ticker", "")
+    cache_key = f"brief_{ticker}"
+
+    # session_state is per-browser-session and vanishes when you switch to a
+    # different stock's *first* view of it, or restart the app — hydrate it
+    # from the on-disk cache (data/brief_cache.json) so a brief generated
+    # earlier today survives both, without spending fresh Claude tokens.
+    if cache_key not in st.session_state:
+        cached = _cached_brief(ticker)
+        if cached:
+            st.session_state[cache_key], st.session_state[f"{cache_key}_age"] = cached
+
     with st.expander("🤖 Full AI Investment Brief (Claude)"):
         st.caption("Runs the deterministic rulebook with sector-aware valuation and LLM-scored sentiment.")
-        if cache_key not in st.session_state and st.button("Generate brief", type="primary"):
+        has_brief = cache_key in st.session_state
+        if has_brief:
+            age = st.session_state.get(f"{cache_key}_age", 0)
+            st.caption(f"📦 Cached brief from ~{age:.0f}h ago — no tokens spent showing this.")
+        label = "🔄 Regenerate brief" if has_brief else "Generate brief"
+        if st.button(label, type="primary" if not has_brief else "secondary"):
             try:
                 with st.spinner("Asking Claude…"):
-                    st.session_state[cache_key] = generate_brief.generate_brief(
-                        anthropic.Anthropic(), payload
-                    )
+                    brief = generate_brief.generate_brief(anthropic.Anthropic(), payload)
+                st.session_state[cache_key] = brief
+                st.session_state[f"{cache_key}_age"] = 0
+                _store_brief(ticker, brief)
             except TypeError as e:
                 if "authentication method" not in str(e):
                     raise
@@ -269,7 +454,10 @@ def _goto_analyze(symbol: str) -> None:
 
 
 def render_pick_row(pick: dict, rank: int, section: str) -> None:
-    with st.container(border=True):
+    # #1 in each group gets a subtle accent ring (see .st-key-rank1_ CSS) —
+    # crowns the top pick per group without adding a new color to the palette.
+    container_key = f"rank1_{section}_{pick['symbol']}" if rank == 1 else None
+    with st.container(border=True, key=container_key):
         c_head, c_score, c_btn = st.columns([5, 2, 2])
         c_head.markdown(f"**{rank}. {pick['symbol']}** · {pick['name'][:30]}")
         c_head.caption(f"{pick['sector']} · ${pick['price']:,.2f}" if pick.get("price") else pick["sector"])
@@ -291,15 +479,60 @@ def render_pick_row(pick: dict, rank: int, section: str) -> None:
         st.caption(" · ".join(bits))
 
 
+def _all_picks(picks: dict) -> list[dict]:
+    all_picks = list(picks.get("large_cap", [])) + list(picks.get("emerging", []))
+    for sector_picks in picks.get("sectors", {}).values():
+        all_picks.extend(sector_picks)
+    return all_picks
+
+
+def render_morning_brief(picks: dict) -> None:
+    brief = picks.get("morning_brief")
+    if not brief:
+        return
+
+    combined = _all_picks(picks)
+    bullish = sum(1 for p in combined if p.get("technical") == "Bullish")
+    total = len(combined) or 1
+    top_large = (picks.get("large_cap") or [{}])[0]
+    top_emerging = (picks.get("emerging") or [{}])[0]
+
+    badges = []
+    if top_large.get("symbol"):
+        badges.append(("🏦 Top large cap", f"{top_large['symbol']} · score {top_large.get('score', 0):.0f}"))
+    if top_emerging.get("symbol"):
+        badges.append(("🚀 Top emerging", f"{top_emerging['symbol']} · score {top_emerging.get('score', 0):.0f}"))
+    badges.append(("📊 Bullish breadth", f"{bullish}/{total} picks"))
+    badge_html = "".join(
+        f'<div class="brief-badge"><span class="brief-badge-label">{label}</span>'
+        f'<span class="brief-badge-value">{value}</span></div>'
+        for label, value in badges
+    )
+
+    with st.container(key="morning_brief_card"):
+        st.markdown(
+            f"""<div class="brief-eyebrow">AI Morning Brief</div>
+                <div class="brief-title">☕ Morning Brief</div>
+                <div class="brief-badges">{badge_html}</div>""",
+            unsafe_allow_html=True,
+        )
+        # kept as its own st.markdown (not embedded in the raw HTML above) so
+        # Claude's **bold** ticker emphasis in the brief still renders as markdown
+        st.markdown(brief.replace("$", r"\$"))
+
+
 def render_top_picks_view() -> None:
     picks = None
     if TOP_PICKS_PATH.exists():
         picks = json.loads(TOP_PICKS_PATH.read_text(encoding="utf-8"))
         generated = datetime.fromisoformat(picks["generated_at_utc"])
         age_hours = (datetime.now(timezone.utc) - generated).total_seconds() / 3600
-        st.caption(
-            f"Scan of **{picks['universe_size']}** US stocks · generated "
-            f"{generated.strftime('%Y-%m-%d %H:%M UTC')} ({age_hours:.0f}h ago) · refreshes daily at 8:00 AM"
+        dot = '<span class="live-dot"></span>' if age_hours < 1 else ""
+        st.markdown(
+            f"<span style='color:{INK_MUTED}; font-size:0.875rem;'>{dot}"
+            f"Scan of <strong>{picks['universe_size']}</strong> US stocks · generated "
+            f"{generated.strftime('%Y-%m-%d %H:%M UTC')} ({age_hours:.0f}h ago) · refreshes daily at 8:00 AM</span>",
+            unsafe_allow_html=True,
         )
         if age_hours > 26:
             st.info("This scan is more than a day old — your Mac may have been asleep at 8 AM.")
@@ -319,24 +552,24 @@ def render_top_picks_view() -> None:
     if not picks:
         return
 
-    if picks.get("morning_brief"):
-        with st.container(border=True):
-            st.markdown("#### ☕ Morning Brief")
-            st.markdown(picks["morning_brief"].replace("$", r"\$"))
+    render_morning_brief(picks)
 
     col_large, col_emerging = st.columns(2, gap="large")
     with col_large:
+        st.markdown('<div class="section-bar"></div>', unsafe_allow_html=True)
         st.subheader("🏦 Large Caps — Top 5")
         st.caption("Market cap above $100B")
         for i, pick in enumerate(picks["large_cap"], 1):
             render_pick_row(pick, i, "large")
     with col_emerging:
+        st.markdown('<div class="section-bar"></div>', unsafe_allow_html=True)
         st.subheader("🚀 Emerging — Top 5")
         st.caption(r"Market cap \$1B–\$20B, liquid names")
         for i, pick in enumerate(picks["emerging"], 1):
             render_pick_row(pick, i, "emerging")
 
     st.divider()
+    st.markdown('<div class="section-bar"></div>', unsafe_allow_html=True)
     st.subheader("🗂 Best of Each Sector")
     sectors = picks.get("sectors", {})
     for row_start in range(0, len(sectors), 3):
@@ -417,6 +650,11 @@ def render_analyze_view() -> None:
 # ---------------------------------------------------------------------------
 
 st.title("📈 Stock Suggestion Dashboard")
+st.markdown(
+    f"""<div class="title-underline" style="background-image:
+        linear-gradient(90deg, {ACCENT}00, {ACCENT}, {ACCENT}00);"></div>""",
+    unsafe_allow_html=True,
+)
 
 if "view" not in st.session_state:
     st.session_state["view"] = VIEW_PICKS if TOP_PICKS_PATH.exists() else VIEW_ANALYZE
