@@ -244,14 +244,16 @@ def _goto_analyze(symbol: str) -> None:
     st.session_state["view"] = VIEW_ANALYZE
 
 
-def render_pick_row(pick: dict, rank: int) -> None:
+def render_pick_row(pick: dict, rank: int, section: str) -> None:
     with st.container(border=True):
         c_head, c_score, c_btn = st.columns([5, 2, 2])
         c_head.markdown(f"**{rank}. {pick['symbol']}** · {pick['name'][:30]}")
         c_head.caption(f"{pick['sector']} · ${pick['price']:,.2f}" if pick.get("price") else pick["sector"])
         c_score.metric("Score", f"{pick['score']:.0f}", label_visibility="collapsed",
                        delta=pick["technical"], delta_color="normal" if pick["technical"] == "Bullish" else "off")
-        c_btn.button("Analyze →", key=f"pick_{pick['symbol']}_{rank}",
+        # a symbol can appear in several sections (e.g. top emerging AND its
+        # sector card), so the key must include the section to stay unique
+        c_btn.button("Analyze →", key=f"pick_{section}_{pick['symbol']}_{rank}",
                      on_click=_goto_analyze, args=(pick["symbol"],), use_container_width=True)
         bits = []
         if pick.get("pct_vs_sma_200") is not None:
@@ -303,12 +305,12 @@ def render_top_picks_view() -> None:
         st.subheader("🏦 Large Caps — Top 5")
         st.caption("Market cap above $100B")
         for i, pick in enumerate(picks["large_cap"], 1):
-            render_pick_row(pick, i)
+            render_pick_row(pick, i, "large")
     with col_emerging:
         st.subheader("🚀 Emerging — Top 5")
         st.caption(r"Market cap \$1B–\$20B, liquid names")
         for i, pick in enumerate(picks["emerging"], 1):
-            render_pick_row(pick, i)
+            render_pick_row(pick, i, "emerging")
 
     st.divider()
     st.subheader("🗂 Best of Each Sector")
@@ -319,7 +321,7 @@ def render_top_picks_view() -> None:
             with col:
                 st.markdown(f"**{sector}**")
                 for i, pick in enumerate(sectors[sector], 1):
-                    render_pick_row(pick, i)
+                    render_pick_row(pick, i, sector)
 
     st.caption(picks.get("method", ""))
 
