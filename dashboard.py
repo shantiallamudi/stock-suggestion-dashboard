@@ -35,10 +35,22 @@ RSI_KEY = f"rsi_{RSI_PERIOD}"
 
 st.set_page_config(page_title="Stock Suggestion Dashboard", page_icon="📈", layout="wide")
 
+# Design tokens — dark theme, paired with .streamlit/config.toml.
+# Status colors are CVD-validated against the #111110 surface; chart series
+# colors pass all palette checks (worst adjacent CVD deltaE 41).
+INK_SECONDARY = "#c3c2b7"
+INK_MUTED = "#898781"
+STATUS = {
+    "good": {"color": "#0ca30c", "tint": "rgba(12,163,12,0.12)"},
+    "warning": {"color": "#fab219", "tint": "rgba(250,178,25,0.12)"},
+    "critical": {"color": "#d03b3b", "tint": "rgba(208,59,59,0.12)"},
+}
+CHART_COLORS = ["#3987e5", "#c98500", "#199e70"]  # Close, SMA 50, SMA 200
+
 SUGGESTION_STYLES = {
-    "Strong Buy": {"color": "#16a34a", "bg": "#f0fdf4", "icon": "▲"},
-    "Watchlist": {"color": "#d97706", "bg": "#fffbeb", "icon": "◆"},
-    "Avoid": {"color": "#dc2626", "bg": "#fef2f2", "icon": "▼"},
+    "Strong Buy": {**STATUS["good"], "icon": "▲"},
+    "Watchlist": {**STATUS["warning"], "icon": "◆"},
+    "Avoid": {**STATUS["critical"], "icon": "▼"},
 }
 
 # {ticker} is substituted into each template at render time
@@ -128,14 +140,14 @@ def render_suggestion_card(ticker: str, name: str, suggestion: str, rule: str) -
     s = SUGGESTION_STYLES[suggestion]
     st.markdown(
         f"""
-        <div style="border: 2px solid {s['color']}; background: {s['bg']};
+        <div style="border: 1px solid {s['color']}; background: {s['tint']};
                     border-radius: 12px; padding: 1.2rem 1.5rem; margin: 0.5rem 0 1rem 0;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
             <div>
-              <div style="font-size:0.85rem; color:#555; letter-spacing:0.05em;">AI SUGGESTION — {ticker} · {name}</div>
+              <div style="font-size:0.85rem; color:{INK_MUTED}; letter-spacing:0.05em;">AI SUGGESTION — {ticker} · {name}</div>
               <div style="font-size:2rem; font-weight:700; color:{s['color']};">{s['icon']} {suggestion}</div>
             </div>
-            <div style="max-width:45%; font-size:0.9rem; color:#444; text-align:right;">{rule}</div>
+            <div style="max-width:45%; font-size:0.9rem; color:{INK_SECONDARY}; text-align:right;">{rule}</div>
           </div>
         </div>
         """,
@@ -166,17 +178,18 @@ def render_technicals(t: dict, technical: str, valuation: str, f: dict, chart: p
     pe_2.metric("Forward P/E", f"{f['forward_pe']:.1f}" if f.get("forward_pe") else "N/A")
 
     if not chart.empty:
-        st.line_chart(chart, height=260)
+        st.line_chart(chart, height=260, color=CHART_COLORS)
 
 
 def render_news(news: list[dict], sentiment: int, per_item: list[int], heuristic: bool) -> None:
     st.subheader("📰 News Sentiment")
-    badge_color = "#16a34a" if sentiment >= 6 else "#dc2626" if sentiment <= 4 else "#d97706"
+    status = STATUS["good"] if sentiment >= 6 else STATUS["critical"] if sentiment <= 4 else STATUS["warning"]
     method = "keyword heuristic" if heuristic else "Claude analysis"
     st.markdown(
-        f"""<span style="background:{badge_color}; color:white; padding:0.25rem 0.8rem;
+        f"""<span style="background:{status['tint']}; color:{status['color']};
+             border:1px solid {status['color']}; padding:0.25rem 0.8rem;
              border-radius:99px; font-weight:700;">Score: {sentiment}/10</span>
-             <span style="color:#777; font-size:0.85rem;">&nbsp; via {method}</span>""",
+             <span style="color:{INK_MUTED}; font-size:0.85rem;">&nbsp; via {method}</span>""",
         unsafe_allow_html=True,
     )
     st.write("")
@@ -194,7 +207,7 @@ def render_news(news: list[dict], sentiment: int, per_item: list[int], heuristic
                 st.caption(item["summary"])
             meta = " · ".join(x for x in [item.get("publisher"), (item.get("published_at") or "")[:10]] if x)
             st.markdown(
-                f"<span style='color:#777; font-size:0.8rem;'>{meta} · item score {item_score}/10</span>",
+                f"<span style='color:{INK_MUTED}; font-size:0.8rem;'>{meta} · item score {item_score}/10</span>",
                 unsafe_allow_html=True,
             )
 
@@ -349,7 +362,7 @@ def render_analyze_view() -> None:
         st.caption(note)
     if alternatives:
         cols = st.columns([1] + [2] * len(alternatives) + [max(1, 8 - 2 * len(alternatives))])
-        cols[0].markdown("<div style='padding-top:0.35rem; color:#888;'>Not it?</div>", unsafe_allow_html=True)
+        cols[0].markdown(f"<div style='padding-top:0.35rem; color:{INK_MUTED};'>Not it?</div>", unsafe_allow_html=True)
         for col, alt in zip(cols[1:], alternatives):
             if col.button(f"{alt['symbol']} · {alt['name'][:28]}", key=f"alt_{alt['symbol']}"):
                 st.session_state["ticker_override"] = alt["symbol"]

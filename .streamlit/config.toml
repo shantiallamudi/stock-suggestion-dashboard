@@ -1,0 +1,11 @@
+# Committed dark finance theme.
+# Tokens from a CVD-validated palette (see rules in the repo README):
+#   page #111110 · raised #1c1c1a · ink #ffffff / #c3c2b7 / #898781
+#   accent (buttons, focus, progress) #3987e5
+#   status: buy #0ca30c · watch #fab219 · avoid #d03b3b
+[theme]
+base = "dark"
+primaryColor = "#3987e5"
+backgroundColor = "#111110"
+secondaryBackgroundColor = "#1c1c1a"
+textColor = "#ffffff"
